@@ -75,7 +75,6 @@ struct shared_state {
 #define C_GREEN "\x1b[32m"
 #define C_CYAN "\x1b[36m"
 #define C_RED "\x1b[31m"
-#define C_BOLD "\x1b[1;33m"
 #define C_YELLOW "\x1b[33m"
 static int cprintf(const char *fmt, ...) {
   const char *col="";
@@ -83,7 +82,7 @@ static int cprintf(const char *fmt, ...) {
   else if(!strncmp(fmt,"[*]",3)) col=C_CYAN;
   else if(!strncmp(fmt,"[-]",3)) col=C_RED;
   else if(strstr(fmt,"CVE-2026-43499 GhostLock")) col=C_YELLOW;
-  else if(fmt[0]=='=') col=C_BOLD;
+  else if(fmt[0]=='=') col=C_YELLOW;
   fputs(col,stdout);
   va_list ap; va_start(ap,fmt); int r=vfprintf(stdout,fmt,ap); va_end(ap);
   if(col[0]) fputs(C_RST,stdout);
