@@ -1,0 +1,8 @@
+*.o
+*.tmp
+.DS_Store
+Thumbs.db
+src/full/cve_v2.so
+src/full/su_daemon_jer
+src/guardian/cve_v2.so
+src/core/build/JER-AN20/

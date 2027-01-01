@@ -1,0 +1,44 @@
+JER-AN20 新完整版 su 自动安装/自动切换验证记录
+boot_id: 79cdad65-18ef-4fbe-b610-5b5ff39230e8
+
+一、工具运行期间的自动 su root shell（由父进程自动 exec su 客户端进入）
+HWJER:/ # id
+uid=0(root) gid=0(root) groups=0(root) context=u:r:installd:s0
+Uid:    0 0 0 0
+Gid:    0 0 0 0
+Groups: 0
+NoNewPrivs: 0
+CapInh: 000001ffffffffff
+CapPrm: 000001ffffffffff
+CapEff: 000001ffffffffff
+CapBnd: 000001ffffffffff
+CapAmb: 000001ffffffffff
+cat /proc/self/attr/current -> u:r:installd:s0
+ls /data -> OtaSave adb anr apex app ...
+echo SU_AUTO_SESSION_OK -> SU_AUTO_SESSION_OK
+
+二、退出 root shell 后，普通 adb shell 仍为 uid=2000，但 su 命令已安装并可用
+id -> uid=2000(shell) ... context=u:r:shell:s0
+getenforce -> Enforcing
+which su -> /apex/com.android.art/bin/su
+ls -l /apex/com.android.art/bin/su -> -rwxr-xr-x 1 root root 423880 ... /apex/com.android.art/bin/su
+ps -A -o PID,USER,NAME | grep su -> 11093 root su  （常驻 root su daemon）
+/data/local/tmp/su 也存在（同内容客户端/守护进程一体二进制）
+
+三、之后重新执行 su -c 验证（同一 boot，工具已退出）
+su -c 'id; getenforce; cat /proc/self/attr/current; grep -E "^Cap(Inh|Prm|Eff|Bnd|Amb):" /proc/self/status; ls /data | head -3'
+uid=0(root) gid=0(root) groups=0(root) context=u:r:installd:s0
+Enforcing
+u:r:installd:s0
+CapInh:	000001ffffffffff
+CapPrm:	000001ffffffffff
+CapEff:	000001ffffffffff
+CapBnd:	000001ffffffffff
+CapAmb:	000001ffffffffff
+OtaSave
+adb
+anr
+
+四、20 分钟后最终复核（20:05:41，uptime=1759）
+su -c ... 仍返回 uid=0、context=u:r:installd:s0、五个 Cap 字段均为 000001ffffffffff、可 ls /data；
+getenforce=Enforcing；普通 adb shell 上下文 u:r:shell:s0；boot_id 未变化。
