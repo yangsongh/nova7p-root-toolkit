@@ -10,8 +10,7 @@
 - SELinux 全类型 permissive 绕过：替换为全 primary type permissive 的假 policy 副本并刷新 AVC，保持 `getenforce=Enforcing` 且上下文解析正常；重启自动恢复。
 - 自动安装 `su` 到 `/apex/com.android.art/bin/su` 和 `/data/local/tmp/su`（adbd mount namespace 内 overlayfs），启动常驻 root su daemon，并自动切换为 su root shell。
 - 支持 `exit` 立即退出自动 su 会话（即使调用方保持 stdin 打开），同一 boot 内可再次 `su` / `su -c`。
-- 标题行 ANSI 黄色，其余状态输出彩色。
-- 附旧守护版（pid=0 + `u:r:shell:s0`，仅历史兼容）及其 exit 修复。
+- 附旧守护版（pid=0 + `u:r:shell:s0`，仅历史兼容）。
 
 ## 快速使用
 
@@ -38,17 +37,16 @@ bin/
   nova7p-root-guardian        守护版（legacy，pid=0，能力有限）
 src/full/
   parent.c                    完整版父进程：oracle、全集 cap、setcon、su 安装/自动切换
-  su_daemon.c                 su 客户端/守护进程（含 exit 修复）
+  su_daemon.c                 su 客户端/守护进程
   jerblob_v2.S / subin.S      内嵌核心与 su 二进制的汇编包装
 src/guardian/
-  guardian.c                  守护版源码（exit 修复版）
+  guardian.c                  守护版源码
   guardblob.S
 src/core/                     JER-AN20 核心 exploit 源码（ionhw 目标目录与构建文件）
 prebuilt/
   cve_v2.so                   已编译核心（供内嵌与重建使用）
   su_daemon_jer               已编译 su 客户端/守护（供内嵌）
 docs/FULL_ROOT_JER-AN20.md    完整技术路线、验证结果与边界说明
-logs/                         干净启动验证、exit 修复验证、su 验证、稳定性观察日志
 scripts/build_tool.sh         重建主工具的示例脚本
 ```
 
@@ -76,8 +74,6 @@ bash scripts/build_tool.sh
 - `/proc/self/status`：Uid/Gid/Groups 全 0，NoNewPrivs 0；
   `CapInh/CapPrm/CapEff/CapBnd/CapAmb = 000001ffffffffff`。
 - `/proc/self/attr/current` = `u:r:installd:s0`；可 `ls /data`。
-- `exit` 修复验证：保持 stdin 不关闭时 `exit` 后客户端立即返回，`rc=0`；守护版同样返回 `rc=0`。
-- 上一构建（仅差 su 客户端 exit 判断）在常驻 su daemon 状态下完成 >22 分钟稳定性观察，无 panic/自动重启；本次 exit 修复版按用户要求未重复 20 分钟测试，已完成干净启动完整运行与退出验证。
 
 详细说明、哈希与边界请见 [docs/FULL_ROOT_JER-AN20.md](docs/FULL_ROOT_JER-AN20.md)。
 
